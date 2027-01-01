@@ -47,7 +47,7 @@ client.on(Events.ShardDisconnect, (event, shardId) => {
 });
 
 client.on(Events.ShardReconnecting, (shardId) => {
-  logger.warn(`Discord Gateway reconnecting (shard ${shardId})...`);
+  logger.log(`Discord Gateway reconnecting (shard ${shardId})...`);
 });
 
 client.on(Events.ShardResume, (shardId, replayedEvents) => {
@@ -59,15 +59,8 @@ client.on(Events.ShardError, (error, shardId) => {
 });
 
 client.on(Events.Invalidated, () => {
-  // The session cannot be resumed. Exit so the host can start a fresh process.
-  logger.error('Discord session was invalidated. Exiting for a clean restart.');
-  leaveAllChannels();
-  try {
-    client.destroy();
-  } catch (error) {
-    logger.warn('Failed to destroy Discord client.', error);
-  }
-  process.exit(1);
+  // The session cannot be resumed. Let discord.js attempt automatic reconnection.
+  logger.warn('Discord session was invalidated. The client will try to reconnect automatically.');
 });
 
 client.once(Events.ClientReady, (readyClient) => {
@@ -168,6 +161,15 @@ const statsTimer = setInterval(() => {
   );
 }, 5 * 60_000);
 statsTimer.unref();
+
+// Log gateway debug messages that hint at heartbeat or connection problems.
+client.on(Events.Debug, (message) => {
+  const isHeartbeatProblem = /heartbeat/i.test(message) && /fail|timeout|miss|not ack|late/i.test(message);
+  const isConnectionProblem = /\b(close|error|invalid|disconnect)\b/i.test(message);
+  if (isHeartbeatProblem || isConnectionProblem) {
+    logger.log(`Gateway debug: ${message}`);
+  }
+});
 
 async function shutdown(signal: string): Promise<void> {
   if (shuttingDown) return;
