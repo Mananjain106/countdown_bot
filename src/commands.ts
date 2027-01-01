@@ -1,5 +1,5 @@
 export type Command =
-  | { type: 'join' }
+  | { type: 'spawn' }
   | { type: 'go'; count: number }
   | { type: 'stop' }
   | { type: 'leave' };
@@ -12,7 +12,7 @@ export type Command =
 export function parseCommand(content: string): Command | null {
   const normalized = content.trim().replace(/\s+/g, ' ').toLowerCase();
 
-  if (normalized === '!join') return { type: 'join' };
+  if (normalized === '.spawn') return { type: 'spawn' };
   if (normalized === 'stop') return { type: 'stop' };
   if (normalized === 'leave') return { type: 'leave' };
 
